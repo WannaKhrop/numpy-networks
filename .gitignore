@@ -1,0 +1,13 @@
+# ignore cache files
+*cache*
+*ipynb_checkpoints*
+
+# ignore environment files
+.env
+.venv
+
+# ignore vscode settings
+.vscode/
+
+# ignore data files
+data/
