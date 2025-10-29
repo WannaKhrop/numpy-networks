@@ -8,7 +8,7 @@ Date: 19.08.2025
 # imports
 from pydantic import Field
 import numpy as np
-from base.BaseLayer import BaseLayer
+from nn_project.base.BaseLayer import BaseLayer
 from typing import Union, Any
 
 class RecurrentLayer(BaseLayer):

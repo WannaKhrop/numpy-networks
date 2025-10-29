@@ -7,7 +7,7 @@ Date: 23.08.2025
 
 from typing import Literal
 import numpy as np
-from base.differentiate import Differentiable
+from nn_project.base.differentiate import Differentiable
 from pydantic import Field
 
 

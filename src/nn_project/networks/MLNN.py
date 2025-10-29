@@ -6,9 +6,9 @@ Date: 24.08.2025
 """
 
 import numpy as np
-from loss_functions.loss import BaseLoss
-from base.network import BaseNetwork, NetworkType
-from base.layer import BaseLayer
+from nn_project.loss_functions.loss import BaseLoss
+from nn_project.base.network import BaseNetwork, NetworkType
+from nn_project.base.layer import BaseLayer
 from pydantic import Field
 
 class Network(BaseNetwork):

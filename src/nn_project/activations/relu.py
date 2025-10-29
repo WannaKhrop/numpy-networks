@@ -6,7 +6,7 @@ Date: 23.08.2025
 """
 
 import numpy as np
-from activations.activation import BaseActivation, ActivationType
+from nn_project.activations.activation import BaseActivation, ActivationType
 from pydantic import Field
 
 class ReLU(BaseActivation):

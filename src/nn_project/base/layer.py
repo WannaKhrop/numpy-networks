@@ -7,7 +7,7 @@ Date: 11.08.2025
 
 from pydantic import BaseModel, Field
 import numpy as np
-from base.differentiate import Differentiable
+from nn_project.base.differentiate import Differentiable
 from typing import Literal, Union, Any
 
 # define all available layer types
@@ -20,6 +20,7 @@ LayerType = Literal[
     "AttentionBlock",
     "Input",
     "KeyQueryValueBlock",
+    "ReshaperLayer",
 ]
 
 class BaseLayer(Differentiable, BaseModel):
@@ -107,7 +108,20 @@ class BaseLayer(Differentiable, BaseModel):
 
     def update_check(self, sensitivity: np.ndarray, x: np.ndarray, lr: float, *args, **kwargs):
         """Check if the parameters are valid for the update pass."""
-        raise NotImplementedError("Method is not implemented in the base layer class.")
+        # check that learning rate is positive
+        if lr <= 0:
+            raise ValueError("Learning rate must be positive.")
+        
+        # perform forward and backward checks
+        self.backward_check(sensitivity, *args, **kwargs)
+        self.forward_check(x, *args, **kwargs)
+
+        # check that sensitivity and input have matching batch sizes
+        if sensitivity.shape[0] != x.shape[0]:
+            raise ValueError(
+                "Batch size of sensitivity and input must match."
+                f" Got {sensitivity.shape[0]} and {x.shape[0]}."
+            )
     
 
     def forward(self, x: np.ndarray, *args, **kwargs) -> np.ndarray:

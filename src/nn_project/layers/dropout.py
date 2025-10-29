@@ -8,7 +8,7 @@ Date: 19.08.2025
 # imports
 from pydantic import Field
 import numpy as np
-from base.layer import BaseLayer, LayerType
+from nn_project.base.layer import BaseLayer, LayerType
 from typing import Union, Any
 
 class Dropout(BaseLayer):

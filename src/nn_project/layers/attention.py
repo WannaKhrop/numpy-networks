@@ -1,5 +1,5 @@
 import numpy as np
-from activations.softmax import Softmax 
+from nn_project.activations.softmax import Softmax 
 from pydantic import Field, BaseModel
 
 class AttentionBlock(BaseModel):
