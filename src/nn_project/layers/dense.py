@@ -8,7 +8,7 @@ Date: 19.08.2025
 # imports
 from pydantic import Field
 import numpy as np
-from base.layer import BaseLayer, LayerType
+from nn_project.base.layer import BaseLayer, LayerType
 from typing import Union, Any
 
 
@@ -16,6 +16,7 @@ class Dense(BaseLayer):
     """Class representing a simple layer in a neural network."""
 
     # basic parameters of the layer
+    input_shape: int = Field(description="Shape of the input data", gt=0)
     name: LayerType = Field(default="Dense", frozen=True)
     n_neurons: int = Field(description="Number of neurons in the layer", gt=0)
     l1_param: float = Field(default=0.0, description="L1 regularization parameter")
@@ -25,7 +26,7 @@ class Dense(BaseLayer):
     # parameters of the layer
     matrix: np.ndarray = Field(default_factory=lambda: np.empty(0))
     bias: np.ndarray = Field(default_factory=lambda: np.empty(0))
-    seed: Union[int, None] = Field(default=None, description="Seed to initialize parameters.")
+    seed: int | None = Field(default=None, description="Seed to initialize parameters.")
 
     # initialize parameters after model is created
     def model_post_init(self, __context):
@@ -66,52 +67,108 @@ class Dense(BaseLayer):
     def __call__(self, *args, **kwargs) -> np.ndarray:
         """Pass input data through the layer and return the result."""
         return self.forward(*args, **kwargs)
+    
+
+    def forward_check(self, x: np.ndarray, *args, **kwargs):
+        # check that input data has exactly 3 dimensions
+        if len(x.shape) != 3:
+            raise ValueError(
+                f"Input data must have exactly 3 dimensions: (batch_size, input_size, 1). Got {len(x.shape)} dimensions."
+            )
+        
+        # check that the last dimension is 1
+        if x.shape[2] != 1:
+            raise ValueError(
+                f"The last dimension of input data must be 1. Got {x.shape[2]}."
+            )
+        
+        # check that the input size matches the layer's input shape
+        if x.shape[1] != self.input_shape:
+            raise ValueError(
+                f"Input data size does not match the layer's input shape. "
+                f"Expected {self.input_shape}, got {x.shape[1]}."
+            )
+
+
+    def backward_check(self, sensitivity: np.ndarray, *args, **kwargs):
+        # check that sensitivity has exactly 3 dimensions
+        if len(sensitivity.shape) != 3:
+            raise ValueError(
+                f"Sensitivity must have exactly 3 dimensions: (batch_size, output_size, 1). Got {len(sensitivity.shape)} dimensions."
+            )
+        
+        # check that the last dimension is 1
+        if sensitivity.shape[2] != 1:
+            raise ValueError(
+                f"The last dimension of sensitivity must be 1. Got {sensitivity.shape[2]}."
+            )
+        
+        # check that the output size matches the layer's output shape
+        if sensitivity.shape[1] != self.n_neurons:
+            raise ValueError(
+                f"Sensitivity size does not match the layer's output shape. "
+                f"Expected {self.n_neurons}, got {sensitivity.shape[1]}."
+            )
 
 
     def forward(self, x: np.ndarray, *args, **kwargs) -> np.ndarray:
         """Pass input data through the layer and return the result."""
-        # check that input data shape matches the layer's input shape
-        if x.shape[0] != self.input_shape:
-            raise ValueError(
-                f"Input data shape does not match the layer's input shape. "
-                f"Expected {self.input_shape}, got {x.shape[0]}."
-            )
+        # check that input data shape matches the layer
+        self.forward_check(x, *args, **kwargs)
         
-        # caclulate output
-        return np.dot(self.matrix, x) + self.bias
+        # create view for proper matrix multiplication
+        matrix_viev = self.matrix.view().reshape(1, self.n_neurons, self.input_shape)
+        bias_viev = self.bias.view().reshape(1, self.n_neurons, 1)
+
+        # perform matrix multiplication and add bias
+        return np.matmul(matrix_viev, x) + bias_viev
 
 
     def backward(self, sensitivity: np.ndarray, *args, **kwargs) -> np.ndarray:
         """Backward pass through the layer, calculating gradients and updating parameters."""
-        # check that sensitivity shape matches the layer's output shape
-        if sensitivity.shape[0] != self.n_neurons:
-            raise ValueError(
-                f"Sensitivity shape does not match the layer's output shape. "
-                f"Expected {self.n_neurons}, got {sensitivity.shape[0]}."
-            )
+        # check that sensitivity shape matches the layer
+        self.backward_check(sensitivity, *args, **kwargs)
+
+        # reshape sensitivity for proper matrix multiplication
+        matrix_viev = self.matrix.view().reshape(1, self.n_neurons, self.input_shape)
+        matrix_viev = matrix_viev.transpose((0, 2, 1))
         
         # calculate sensitivity for the previous layer
-        return np.dot(self.matrix.T, sensitivity)
+        return np.matmul(matrix_viev, sensitivity)
 
 
     def update(self, sensitivity: np.ndarray, x: np.ndarray, lr: float, *args, **kwargs):
         """Update the layer's parameters based on the sensitivity and learning rate."""
+        # check that parameters are valid
+        self.update_check(sensitivity, x, lr, *args, **kwargs)
+
         # check that update is necessary:
         if self.is_training:
-            # basic gradient and regularization
-            d_matrix = np.dot(sensitivity, x.T) / x.shape[1]
-            d_matrix += (self.l1_param * np.sign(self.matrix) + self.l2_param * self.matrix)
-            self.matrix -= lr * d_matrix
+            # create views for proper matrix multiplication
+            x_view = x.view().transpose((0, 2, 1))
+            sensitivity_view = sensitivity.view()
+
+            # basic gradient
+            d_matrix: np.ndarray = np.matmul(sensitivity_view, x_view)
+            d_matrix = d_matrix.mean(axis=0)
+            d_bias = sensitivity_view.mean(axis=0)
             
-            ## bias gradient and regularization
-            if self.use_bias:
-                d_bias = np.sum(sensitivity, axis=1).reshape((-1, 1)) / x.shape[1]
-                d_bias += (self.l1_param * np.sign(self.bias) + self.l2_param * self.bias)
-                self.bias -= lr * d_bias
+
+            # apply regularization
+            d_matrix += (self.l1_param * np.sign(self.matrix) + self.l2_param * self.matrix)
+            d_bias += (self.l1_param * np.sign(self.bias) + self.l2_param * self.bias)
+
+            # update parameters
+            self.matrix -= lr * d_matrix
+            self.bias -= lr * d_bias
+            
+            ## remove bias if it is not used
+            if not self.use_bias:
+                self.bias = np.zeros((self.n_neurons, 1))
 
 
     @property
-    def output_shape(self) -> Union[tuple, int, None]:
+    def output_shape(self) -> int:
         """
         Returns the output shape of the layer.
         

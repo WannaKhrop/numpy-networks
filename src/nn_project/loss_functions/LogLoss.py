@@ -1,20 +1,20 @@
 """
-Module for Binary Cross Entropy Loss Function.
+Module for Logarithmic Loss Function.
 
 Author: Ivan Khrop
 Date: 13.08.2025
 """
 
-from loss_functions.loss import BaseLoss
+from nn_project.loss_functions.loss import BaseLoss
 import numpy as np
 
-class BinaryCrossEntropy(BaseLoss):
+class LogLoss(BaseLoss):
     """
-    Binary Cross Entropy Loss Function.
-    
-    This class implements the binary cross entropy loss function, which is commonly used in binary classification tasks.
-    """
+    Logarithmic Loss Function.
 
+    This class implements the logarithmic loss function, which is commonly used in classification tasks.
+    """
+    
     def forward(
             self, 
             predict: np.ndarray, 
@@ -30,8 +30,8 @@ class BinaryCrossEntropy(BaseLoss):
         if not np.all((predict > 0) & (predict < 1)) or not np.all((target >= 0) & (target <= 1)):
             raise ValueError("Predict values must be in the range (0, 1) and target values must be in the range [0, 1].")
 
-        # calculate binary cross entropy
-        error = -1.0 * (target * np.log(predict) + (1.0 - target) * np.log(1.0 - predict))
+        # cross_entropy
+        error = -1.0 * target * np.log(predict)
         
         return np.sum(error)
 
@@ -53,7 +53,7 @@ class BinaryCrossEntropy(BaseLoss):
             raise ValueError("Predict values must be in the range (0, 1) and target values must be in the range [0, 1].")
         
         #size = predict.shape[0] * predict.shape[1]
-        grad = -1.0 * (target / predict) + (1.0 - target) / (1.0 - predict)
+        grad = -1.0 * (target / predict)
         return grad
 
 

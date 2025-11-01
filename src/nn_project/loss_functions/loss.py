@@ -5,7 +5,7 @@ Author: Ivan Khrop
 Date: 24.08.2025
 """
 
-from base.differentiate import Differentiable
+from nn_project.base.differentiate import Differentiable
 import numpy as np
 from pydantic import Field
 

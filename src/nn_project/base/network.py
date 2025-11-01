@@ -6,14 +6,14 @@ Date: 13.08.2025
 """
 
 from pydantic import BaseModel, Field
-from base.differentiate import Differentiable
-from loss_functions.loss import BaseLoss
-from base.layer import BaseLayer
-from activations.activation import BaseActivation
+from nn_project.base.differentiate import Differentiable
+from nn_project.loss_functions.loss import BaseLoss
+from nn_project.base.layer import BaseLayer
+from nn_project.activations.activation import BaseActivation
 from typing import Literal, Union
 import numpy as np
 from tqdm import tqdm
-from utils.utils import show_error
+from nn_project.utils.utils import show_error
 
 # define all available network types
 NetworkType = Literal[
@@ -143,7 +143,7 @@ class BaseNetwork(Differentiable, BaseModel):
     
     def __call__(self, x: np.ndarray, *args, **kwargs) -> np.ndarray:
         """Run the network."""
-        return self.forward(x.T, *args, **kwargs).T
+        return self.forward(x, *args, **kwargs)
 
 
     def _run_learning(
@@ -223,8 +223,8 @@ class BaseNetwork(Differentiable, BaseModel):
                 idx_to = min(x.shape[0], (i + 1) * batch_size)
 
                 # select data
-                x_check = x[idx_from:idx_to].T
-                y_check = y[idx_from:idx_to].T
+                x_check = x[idx_from:idx_to].copy()
+                y_check = y[idx_from:idx_to].copy()
                 
                 # run learning iteration
                 error += self._run_learning(x_check, y_check, loss_function=loss_function)
@@ -278,8 +278,8 @@ class BaseNetwork(Differentiable, BaseModel):
             indexes = np.random.choice(index_range, size=batch_size, replace=False)
             
             # select data
-            x_check = x[indexes].T
-            y_check = y[indexes].T
+            x_check = x[indexes].copy()
+            y_check = y[indexes].copy()
             
             # run learning step
             error_rate[i] = self._run_learning(x=x_check, y=y_check, loss_function=loss_function)

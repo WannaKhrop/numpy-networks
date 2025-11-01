@@ -5,7 +5,7 @@ Author: Ivan Khrop
 Date: 13.08.2025
 """
 
-from loss_functions.loss import BaseLoss
+from nn_project.loss_functions.loss import BaseLoss
 import numpy as np
 
 class MSELoss(BaseLoss):

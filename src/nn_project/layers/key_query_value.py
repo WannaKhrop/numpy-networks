@@ -7,7 +7,7 @@ Author: Ivan Khrop
 Date: 11.10.2025
 """
 import numpy as np
-from base.layer import BaseLayer, LayerType
+from nn_project.base.layer import BaseLayer, LayerType
 from pydantic import Field
 
 class KeyQueryValueBlock(BaseLayer):
